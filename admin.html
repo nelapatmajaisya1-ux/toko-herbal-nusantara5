@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Toko Herbal Nusantara</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    body.admin-fullpage {
+      background: #f4f7f2;
+      min-height: 100vh;
+    }
+    .admin-full-shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+    .admin-full-shell.sidebar-collapsed {
+      grid-template-columns: 0px 1fr;
+    }
+    .admin-full-shell.sidebar-collapsed .admin-sidebar {
+      padding: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .admin-full-main {
+      padding: 24px;
+      overflow-y: auto;
+      background: #f8faf7;
+    }
+    @media (max-width: 860px) {
+      .admin-full-shell,
+      .admin-full-shell.sidebar-collapsed {
+        grid-template-columns: 1fr;
+      }
+      .admin-sidebar {
+        overflow-y: visible;
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .admin-full-main {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body class="admin-fullpage">
+
+  <div class="admin-full-shell" id="adminFullShell">
+    <aside id="adminSidebar" class="admin-sidebar">
+      <div>
+        <div class="admin-brand">
+          <span class="admin-brand-badge">🌿</span>
+          <div>
+            <strong>Herbal Nusantara</strong>
+            <small>ADMIN PANEL FULL</small>
+          </div>
+          <button type="button" class="admin-close-btn" id="adminSidebarClose" title="Sembunyikan/Buka Menu">&times;</button>
+        </div>
+
+        <nav class="admin-nav">
+          <button type="button" class="admin-nav-item active" data-admin-section="dashboard">📊 Dashboard Statistik</button>
+          <button type="button" class="admin-nav-item" data-admin-section="products">🌿 Produk &amp; Varian</button>
+          <button type="button" class="admin-nav-item" data-admin-section="master">🏷️ Kategori &amp; Produsen</button>
+          <button type="button" class="admin-nav-item" data-admin-section="inventory">📦 Manajemen Stok</button>
+          <button type="button" class="admin-nav-item" data-admin-section="orders">🧾 Pesanan &amp; Pembayaran</button>
+          <button type="button" class="admin-nav-item" data-admin-section="customers">👥 Data Pelanggan</button>
+          <button type="button" class="admin-nav-item" data-admin-section="promos">🎟️ Kupon &amp; Pengiriman</button>
+          <button type="button" class="admin-nav-item" data-admin-section="reports">📈 Laporan Penjualan</button>
+          <button type="button" class="admin-nav-item" data-admin-section="logs">🛡️ Log Aktivitas</button>
+          <button type="button" class="admin-nav-item" data-admin-section="settings">⚙️ Pengaturan Toko</button>
+        </nav>
+      </div>
+
+      <div class="admin-sidebar-footer">
+        <a href="index.html" class="btn-sidebar-ghost" style="text-align:center;text-decoration:none;">Lihat Toko Pelanggan →</a>
+        <button type="button" class="btn-sidebar-danger" id="adminLogoutBtn">Keluar (Logout)</button>
+      </div>
+    </aside>
+
+    <main class="admin-full-main">
+      <div class="admin-main-header">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn-sm" id="adminSidebarToggle">☰ Menu</button>
+          <div>
+            <h1 id="adminSectionTitle" style="font-size:1.35rem;">Panel Operasional Toko Herbal Nusantara</h1>
+            <p class="muted" id="adminSectionSub">Kelola seluruh operasional Toko Herbal Nusantara secara penuh.</p>
+          </div>
+        </div>
+        <div class="admin-user-pill">
+          <span>Masuk sebagai:</span>
+          <strong id="adminCurrentName">Administrator Herbal Nusantara</strong>
+        </div>
+      </div>
+
+      <div id="adminStats" class="stats-grid"></div>
+
+      <!-- 1. DASHBOARD STATISTIK -->
+      <div id="adminSectionDashboard" class="admin-section">
+        <div class="admin-dash-grid">
+          <div class="admin-card">
+            <div class="admin-card-head">
+              <h3>Pesanan Terbaru</h3>
+              <button type="button" class="btn-sm" data-jump="orders">Lihat Semua →</button>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>NO. PESANAN</th>
+                    <th>PELANGGAN</th>
+                    <th>TOTAL</th>
+                    <th>STATUS</th>
+                    <th>AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="adminRecentOrdersBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-head">
+              <h3>Peringatan Stok Menipis (&le; 10)</h3>
+              <button type="button" class="btn-sm" data-jump="inventory">Restok →</button>
+            </div>
+            <div id="adminLowStockList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. PRODUK & VARIAN (+ FOTO SENDIRI) -->
+      <div id="adminSectionProducts" class="admin-section" style="display:none;">
+        <form id="adminProductForm" class="admin-form-card">
+          <div class="admin-form-head">
+            <h3 id="adminFormTitle">+ Tambah Produk Herbal, Varian &amp; Foto</h3>
+          </div>
+          <input type="hidden" id="adminProdId" />
+
+          <div class="form-row-2">
+            <div>
+              <label>Nama Produk</label>
+              <input type="text" id="adminProdName" required placeholder="Contoh: Kapsul Temulawak Organik" />
+            </div>
+            <div>
+              <label>SKU</label>
+              <input type="text" id="adminProdSku" required placeholder="Contoh: HRB-TM-07" />
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div>
+              <label>Kategori</label>
+              <select id="adminProdCategory"></select>
+            </div>
+            <div>
+              <label>Produsen / Merek</label>
+              <select id="adminProdBrand"></select>
+            </div>
+            <div>
+              <label>Stok Awal</label>
+              <input type="number" id="adminProdStock" required min="0" value="25" />
+            </div>
+          </div>
+
+          <div class="form-row-3">
+            <div>
+              <label>Harga Normal (Rp)</label>
+              <input type="number" id="adminProdPrice" required min="1000" placeholder="45000" />
+            </div>
+            <div>
+              <label>Harga Diskon (Opsional)</label>
+              <input type="number" id="adminProdDiscount" min="0" placeholder="38000" />
+            </div>
+            <div>
+              <label>Varian Kemasan (pisahkan koma)</label>
+              <input type="text" id="adminProdVariants" value="250g, 500g" />
+            </div>
+          </div>
+
+          <div class="photo-input-box">
+            <label>Foto Produk Sendiri (Unggah File Gambar atau Masukkan Link URL)</label>
+            <div class="form-row-2">
+              <div>
+                <input type="file" id="adminProdFile" accept="image/png,image/jpeg,image/webp,image/gif" />
+                <small class="muted">JPG/PNG/WEBP (otomatis dikompresi ringan).</small>
+              </div>
+              <div>
+                <input type="url" id="adminProdImageUrl" placeholder="Atau tempel URL foto: https://..." />
+                <small class="muted">Kosongkan bila memakai file unggahan atau ilustrasi otomatis.</small>
+              </div>
+            </div>
+            <div class="photo-preview-row">
+              <img id="adminPhotoPreview" src="" alt="Pratinjau Foto Produk" />
+              <div>
+                <strong>Pratinjau Foto Produk</strong>
+                <p class="muted" id="adminPhotoSourceText">Memakai ilustrasi otomatis</p>
+                <button type="button" class="btn-sm" id="clearPhotoBtn">Hapus Foto Custom</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label>Deskripsi Produk</label>
+            <input type="text" id="adminProdDesc" required placeholder="Manfaat & cara penyajian produk herbal..." />
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="adminSaveProdBtn">Simpan Produk</button>
+            <button type="button" class="btn-outline" id="adminCancelEditBtn" style="display:none;">Batal Edit</button>
+          </div>
+        </form>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Produk &amp; Foto</th>
+                <th>Varian &amp; Produsen</th>
+                <th>Harga</th>
+                <th>Stok</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminProductRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. KATEGORI & PRODUSEN -->
+      <div id="adminSectionMaster" class="admin-section" style="display:none;">
+        <div class="admin-dash-grid">
+          <div class="admin-card">
+            <h3>Kelola Kategori</h3>
+            <form id="addCategoryForm" class="inline-form" style="margin:10px 0 14px;">
+              <input type="text" id="newCategoryName" required placeholder="Nama kategori baru..." />
+              <button type="submit" class="btn-primary">Tambah</button>
+            </form>
+            <div id="adminCategoryList"></div>
+          </div>
+
+          <div class="admin-card">
+            <h3>Kelola Produsen / Merek</h3>
+            <form id="addBrandForm" class="inline-form" style="margin:10px 0 14px;">
+              <input type="text" id="newBrandName" required placeholder="Nama produsen/merek baru..." />
+              <button type="submit" class="btn-primary">Tambah</button>
+            </form>
+            <div id="adminBrandList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. MANAJEMEN STOK -->
+      <div id="adminSectionInventory" class="admin-section" style="display:none;">
+        <div class="admin-card" style="margin-bottom:16px;">
+          <h3>Penyesuaian Stok Cepat</h3>
+          <form id="stockAdjustForm" class="form-row-3" style="margin-top:10px;align-items:end;">
+            <div>
+              <label>Pilih Produk</label>
+              <select id="stockProdSelect"></select>
+            </div>
+            <div>
+              <label>Tipe Penyesuaian</label>
+              <select id="stockTypeSelect">
+                <option value="in">Masuk (+)</option>
+                <option value="out">Keluar (-)</option>
+                <option value="set">Set Stok Fisik (=)</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:8px;align-items:end;">
+              <div style="flex:1;">
+                <label>Jumlah</label>
+                <input type="number" id="stockQtyInput" required min="0" value="10" />
+              </div>
+              <button type="submit" class="btn-primary">Simpan</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-card">
+          <h3>Riwayat Pergerakan Stok</h3>
+          <div id="adminStockLogs" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- 5. PESANAN & PEMBAYARAN -->
+      <div id="adminSectionOrders" class="admin-section" style="display:none;">
+        <div id="adminOrdersList"></div>
+      </div>
+
+      <!-- 6. DATA PELANGGAN -->
+      <div id="adminSectionCustomers" class="admin-section" style="display:none;">
+        <div class="admin-card" style="margin-bottom:16px;">
+          <h3>Tambah Akun Pelanggan</h3>
+          <form id="addCustomerForm" class="form-row-3" style="margin-top:10px;align-items:end;">
+            <div>
+              <label>Nama</label>
+              <input type="text" id="custNameInput" required placeholder="Nama pelanggan" />
+            </div>
+            <div>
+              <label>Email</label>
+              <input type="email" id="custEmailInput" required placeholder="pelanggan@email.com" />
+            </div>
+            <div>
+              <button type="submit" class="btn-primary full">Tambah Pelanggan</button>
+            </div>
+          </form>
+        </div>
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminCustomerRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 7. KUPON & PENGIRIMAN -->
+      <div id="adminSectionPromos" class="admin-section" style="display:none;">
+        <div class="admin-dash-grid">
+          <div class="admin-card">
+            <h3>Kode Kupon Diskon</h3>
+            <form id="addCouponForm" class="inline-form" style="margin:10px 0 14px;">
+              <input type="text" id="couponCodeInput" required placeholder="KODE (cth: SEHAT20)" />
+              <input type="number" id="couponPctInput" required min="1" max="80" value="15" style="max-width:95px;" />
+              <button type="submit" class="btn-primary">Simpan</button>
+            </form>
+            <div id="adminCouponList"></div>
+          </div>
+
+          <div class="admin-card">
+            <h3>Layanan Pengiriman &amp; Ongkir</h3>
+            <form id="addShippingForm" class="inline-form" style="margin:10px 0 14px;">
+              <input type="text" id="shipNameInput" required placeholder="Kurir (cth: J&amp;T Reguler)" />
+              <input type="number" id="shipCostInput" required min="0" value="12000" style="max-width:120px;" />
+              <button type="submit" class="btn-primary">Tambah</button>
+            </form>
+            <div id="adminShippingList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. LAPORAN PENJUALAN -->
+      <div id="adminSectionReports" class="admin-section" style="display:none;">
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h3>Laporan Penjualan Produk</h3>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-outline" id="exportCsvBtn">Ekspor CSV</button>
+              <button type="button" class="btn-primary" onclick="window.print()">Cetak</button>
+            </div>
+          </div>
+          <div id="adminReportSummary" class="stats-grid"></div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Produk</th>
+                  <th>Terjual</th>
+                  <th>Harga Satuan</th>
+                  <th>Estimasi Omzet</th>
+                </tr>
+              </thead>
+              <tbody id="adminReportRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. LOG AKTIVITAS -->
+      <div id="adminSectionLogs" class="admin-section" style="display:none;">
+        <div class="admin-card">
+          <h3>Log Aktivitas Admin</h3>
+          <div id="adminActivityLogs" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- 10. PENGATURAN TOKO -->
+      <div id="adminSectionSettings" class="admin-section" style="display:none;">
+        <div class="admin-card">
+          <h3>Pengaturan Identitas Toko</h3>
+          <form id="storeSettingsForm" class="admin-form-card" style="box-shadow:none;border:none;padding:10px 0 0;margin:0;">
+            <div class="form-row-2">
+              <div>
+                <label>Nama Toko</label>
+                <input type="text" id="setStoreName" required />
+              </div>
+              <div>
+                <label>Nomor WhatsApp</label>
+                <input type="text" id="setStoreWa" required />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div>
+                <label>Email Toko</label>
+                <input type="email" id="setStoreEmail" required />
+              </div>
+              <div>
+                <label>Alamat Toko</label>
+                <input type="text" id="setStoreAddress" required />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Simpan Pengaturan</button>
+              <button type="button" class="btn-soft" id="resetDemoBtn">Reset Data Demo</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
